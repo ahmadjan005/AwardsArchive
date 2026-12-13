@@ -145,7 +145,7 @@ body.v-list .pc.seen .po{outline-width:2px}
 }
 .hidebtn.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .pc .cap{font-size:13px;margin-top:6px;line-height:1.3;direction:ltr;text-align:center}
-.pc .cap .at{display:block;direction:rtl;font-size:13px;color:var(--tx)}
+.pc .cap .at{display:block;direction:ltr;font-size:12.5px;font-style:italic;font-weight:400;color:var(--mut,#a99)}
 .pc .cap span{color:var(--mut);display:block;font-size:12px}
 .hero{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:center;background:linear-gradient(135deg,#2b2111,#0f0d0a 70%);border:1px solid #3a2f1a;border-radius:22px;padding:26px;color:#f5efe3;overflow:hidden;position:relative}
 .hero h1{color:#ffe3a0;margin:0 0 8px}
@@ -308,7 +308,7 @@ let QSI=null;
 function openQS(){const q=document.getElementById('qs');q.classList.add('on');const i=document.getElementById('qsIn');i.placeholder=L==='ar'?'اكتب اسم فيلم أو ممثل أو مخرج...':'Film, actor or director...';i.value='';document.getElementById('qsRes').innerHTML='';setTimeout(()=>i.focus(),50)}
 function closeQS(){document.getElementById('qs').classList.remove('on')}
 function qsRun(){const raw=document.getElementById('qsIn').value.trim();const q=norm(raw);const out=document.getElementById('qsRes');if(raw.length<2){out.innerHTML='';return}
- if(!QSI)QSI=FILMS.map((F,f)=>[f,norm(F.t),((MM[F.k]||{}).ar||'')]);
+ if(!QSI)QSI=FILMS.map((F,f)=>[f,norm(F.t)+' '+norm((MM[F.k]||{}).en||''),((MM[F.k]||{}).ar||'')]);
  const fs=QSI.filter(([f,n,a])=>(q&&n.includes(q))||(a&&a.includes(raw))).map(x=>x[0]).sort((a,b)=>(norm(FILMS[a].t).startsWith(q)?0:1)-(norm(FILMS[b].t).startsWith(q)?0:1)||SCORE[b]-SCORE[a]).slice(0,30);
  const ppl=[...new Set([...Object.keys(people()),...Object.keys(credIndex())])].filter(p=>q&&norm(p).includes(q)).slice(0,10);
  out.innerHTML=(ppl.length?`<div class="row" style="margin:8px 0">${ppl.map(p=>`<a class="pill" href="javascript:void 0" onclick='closeQS();openCredit(${JSON.stringify(p).replace(/'/g,"&#39;")})'>👤 ${esc(p)}</a>`).join('')}</div>`:'')+(fs.length?fs.map(f=>`<div class="nom" style="cursor:pointer" onclick="closeQS();openFilm(${f})"><div class="t"><span class="f ltr">${esc(FILMS[f].t)}</span> <span class="mut">(${FILMS[f].y})</span>${arT(f)?`<div class="mut">${esc(arT(f))}</div>`:''}</div>${FILMS[f].w?`<span class="pill">🏆 ${FILMS[f].w}</span>`:''}</div>`).join(''):`<p class="mut">${L==='ar'?'لا نتائج':'No results'}</p>`)}
@@ -339,7 +339,7 @@ function openCredit(p){curFilm=null;const fs=sortFilms(credIndex()[p]||[]);const
  document.getElementById('modal').classList.add('on')}
 const credLine=f=>{const m=MM[FILMS[f].k]||{};const lk=n=>`<a href="javascript:void 0" class="ltr" onclick='openCredit(${JSON.stringify(n).replace(/'/g,"&#39;")})'>${esc(n)}</a>`;
  return (m.d&&m.d.length||m.c&&m.c.length)?`<div style="margin:8px 0;font-size:15px">${m.d&&m.d.length?`<div><span class="mut">${L==='ar'?'إخراج:':'Director:'}</span> ${m.d.map(lk).join('، ')}</div>`:''}${m.c&&m.c.length?`<div><span class="mut">${L==='ar'?'بطولة:':'Starring:'}</span> ${m.c.map(lk).join('، ')}</div>`:''}</div>`:''};
-const arT=f=>L==='ar'?((MM[FILMS[f].k]||{}).ar||''):'';
+const arT=f=>(MM[FILMS[f].k]||{}).en||'';
 const kfmt=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(n);
 const rateLine=f=>{const m=MM[FILMS[f].k]||{};return [m.iv?`IMDb ⭐ ${m.iv} (${kfmt(m.ic)})`:'',m.tv&&!m.iv?`TMDb ⭐ ${m.tv}`:''].filter(Boolean).join(' · ')};
 const gname=g=>L==='ar'?(GAR[GEN[g]]||GEN[g]):GEN[g];
@@ -347,7 +347,7 @@ const fmtRt=m=>m?(L==='ar'?`${Math.floor(m/60)} س ${m%60} د`:`${Math.floor(m/6
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
 function poster(f){const F=FILMS[f];const m=meta(f);const sp=m&&m.s;
  return `<div class="po ${sp?'img':'gen'}" style="--h:${hue(F.t)}${sp?`;background-position:${(sp[1]%8)/7*100}% ${Math.floor(sp[1]/8)/7*100}%`:''}" ${sp?`data-sp="${sp[0]}"`:''}>${sp?'':`<div class="pt">${esc(F.t)}</div><div class="py">${F.y}</div>`}<span class="badges"><span class="ic w" title="${L==='ar'?'عدد مرات الفوز':'Wins'}">🏆 ${F.w}</span><span class="ic n" title="${L==='ar'?'عدد الترشيحات':'Nominations'}">🎗 ${F.n.length} ${L==='ar'?'ترشيح':'noms'}</span></span></div>`}
-function pcard(f,sub){const F=FILMS[f];if(S.hide&&isW(f))return '';if(famHide(f))return '';const at=arT(f);return `<div class="pc ${isW(f)?'seen':''}" data-f="${f}" onclick="openFilm(${f})"><div class="pw">${poster(f)}<div class="acts"><button class="ab ${isW(f)?'on w':''}" onclick="ck(event,${f})" title="${t('watched')}" aria-label="${t('watched')}">${isW(f)?'✓':'👁'}<span>${isW(f)?t('watched'):(L==='ar'?'شاهدته؟':'Seen?')}</span></button><button class="ab ${isQ(f)?'on q':''}" onclick="cq(event,${f})" title="${t('want')}" aria-label="${t('want')}">🔖<span>${isQ(f)?(L==='ar'?'محفوظ':'Saved'):(L==='ar'?'حفظ':'Save')}</span></button></div></div><div class="cap">${esc(F.t)} <i class="ly">(${F.y})</i>${at?`<b class="at">${esc(at)}</b>`:''}${sub?`<span>${esc(sub)}</span>`:''}<span class="lm">🏆 ${F.w} · 🎗 ${F.n.length}</span></div></div>`}
+function pcard(f,sub){const F=FILMS[f];if(S.hide&&isW(f))return '';if(famHide(f))return '';const at=arT(f);return `<div class="pc ${isW(f)?'seen':''}" data-f="${f}" onclick="openFilm(${f})"><div class="pw">${poster(f)}<div class="acts"><button class="ab ${isW(f)?'on w':''}" onclick="ck(event,${f})" title="${t('watched')}" aria-label="${t('watched')}">${isW(f)?'✓':'👁'}<span>${isW(f)?t('watched'):(L==='ar'?'شاهدته؟':'Seen?')}</span></button><button class="ab ${isQ(f)?'on q':''}" onclick="cq(event,${f})" title="${t('want')}" aria-label="${t('want')}">🔖<span>${isQ(f)?(L==='ar'?'محفوظ':'Saved'):(L==='ar'?'حفظ':'Save')}</span></button></div></div><div class="cap">${esc(F.t)} <i class="ly">(${F.y})</i>${at?`<b class="at ltr" dir="ltr">${esc(at)}</b>`:''}${sub?`<span>${esc(sub)}</span>`:''}<span class="lm">🏆 ${F.w} · 🎗 ${F.n.length}</span></div></div>`}
 let YEARS=null;const allYears=()=>YEARS||(YEARS=[...new Set(NOMS.map(n=>n[1]))].sort((a,b)=>b-a));
 function seasonPage(y){const ys=allYears();y=+y||ys.find(z=>z<=new Date().getFullYear()-1)||ys[0];
  const rows=[];NOMS.forEach((n,i)=>{if(n[1]===y)rows.push(i)});
@@ -430,7 +430,7 @@ let curFilm=null;
 function openFilm(f){curFilm=f;const F=FILMS[f];const ns=F.n.slice().sort((a,b)=>NOMS[b][4]-NOMS[a][4]);const k=F.k;
  const wins=ns.filter(i=>NOMS[i][4]).length;const r=S.r[k]||0;
  const q=encodeURIComponent(F.t+' '+F.y);
- document.getElementById('mbody').innerHTML=`<div class="fhead">${poster(f)}<div><h2 class="ltr" style="margin-top:0">${esc(F.t)} <span class="mut">(${F.y})</span></h2>${arT(f)?`<div style="font-size:19px;font-weight:700;margin:-6px 0 8px">${esc(arT(f))}</div>`:''}
+ document.getElementById('mbody').innerHTML=`<div class="fhead">${poster(f)}<div><h2 class="ltr" style="margin-top:0">${esc(F.t)} <span class="mut">(${F.y})</span></h2>${arT(f)?`<div class="ltr" dir="ltr" style="font-size:16px;font-style:italic;opacity:.85;margin:-6px 0 8px">${esc(arT(f))}</div>`:''}
  <div class="row"><span class="pill">🏆 ${wins} ${t('wins')}</span><span class="pill">${ns.length} ${t('nomsShort')}</span>${F.c?`<span class="pill">${esc(F.c)}</span>`:''}${ageBadge(f)}${meta(f)&&meta(f).iv?`<span class="pill">IMDb ⭐ ${meta(f).iv}/10 · ${kfmt(meta(f).ic)} ${L==='ar'?'تقييم':'votes'}</span>`:''}${meta(f)&&meta(f).tv?`<span class="pill">TMDb ⭐ ${meta(f).tv}/10 · ${kfmt(meta(f).tc)}</span>`:''}${meta(f)&&meta(f).r?`<span class="pill">⏱ ${fmtRt(meta(f).r)}</span>`:''}${meta(f)?meta(f).g.map(g=>`<span class="pill">${esc(gname(g))}</span>`).join(''):''}</div>${meta(f)&&meta(f).ot?`<div class="mut ltr">${esc(meta(f).ot)}</div>`:''}${credLine(f)}${meta(f)&&meta(f).o?`<p class="ltr" style="font-size:14px;margin:8px 0">${esc(meta(f).o)}</p>`:''}
  <div class="row" style="margin:12px 0"><button class="btn ${isW(f)?'gold':''}" onclick="toggleW(${f});patchFilm(${f})">✓ ${t('watched')}</button><button class="btn ${isQ(f)?'gold':''}" onclick="toggleQ(${f});patchFilm(${f})">🔖 ${t('want')}</button>
  ${(F.i||(meta(f)||{}).im)?`<a class="btn" target="_blank" rel="noopener" href="https://www.imdb.com/title/${esc(F.i||meta(f).im)}/">IMDb</a>`:`<a class="btn" target="_blank" rel="noopener" href="https://www.imdb.com/find/?q=${q}">IMDb</a>`}
