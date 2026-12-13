@@ -128,6 +128,21 @@ body.v-list .pc.seen .po{outline-width:2px}
 .awd .aws{display:flex;align-items:baseline;gap:12px;font:700 22px var(--hd);color:var(--gold)}.awd .aws .mut{font:400 14px var(--hd)}
 .chev{transition:transform .2s;color:var(--mut);font-size:18px}details[open]>summary .chev{transform:rotate(180deg)}
 .awd:not([open]){padding-bottom:16px}
+#qs{position:fixed;inset:0;background:#000c;z-index:70;display:none;padding:16px 10px}#qs.on{display:block}
+.qsbox{max-width:720px;margin:0 auto;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px;max-height:90vh;overflow:auto}
+#qsIn{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:17px;min-height:46px}
+#bnav{display:none}#more{display:none}
+@media(max-width:640px){
+ header nav#nav{display:none}
+ #bnav{display:flex;position:fixed;bottom:0;inset-inline:0;z-index:40;background:color-mix(in srgb,var(--bg2) 95%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+ #bnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;color:var(--mut);padding:4px 0;border-radius:10px}
+ #bnav a span{font-size:20px;line-height:1.2}#bnav a,#bnav a.on{background:none!important;border:0!important;white-space:normal}#bnav a.on{color:var(--gold)!important;font-weight:700}
+ body{padding-bottom:70px}
+ #more{position:fixed;inset:0;z-index:39;background:#0008}#more.on{display:block}
+ .morebox{position:absolute;bottom:72px;inset-inline:10px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+ .morebox a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:12px;color:var(--tx);background:var(--card);font-size:13px}.morebox a span{font-size:22px}
+ .toast{bottom:84px}
+}
 .hidebtn.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .pc .cap{font-size:13px;margin-top:6px;line-height:1.3;direction:ltr;text-align:center}
 .pc .cap .at{display:block;direction:rtl;font-size:13px;color:var(--tx)}
@@ -150,6 +165,7 @@ body.v-list .pc.seen .po{outline-width:2px}
  <span class="logo" onclick="go('#home')">🏆 <span data-t="brand"></span></span>
  <nav id="nav"></nav>
  <div class="tools">
+  <button class="btn" id="qsBtn" onclick="openQS()" title="بحث">🔍</button>
   <button class="btn" id="viewBtn"></button>
   <button class="btn hidebtn" id="famBtn"></button>
   <button class="btn hidebtn" id="hideBtn"></button>
@@ -161,6 +177,9 @@ body.v-list .pc.seen .po{outline-width:2px}
 <main id="app"></main>
 <div id="modal"><div class="box"><button class="x" onclick="closeModal()">×</button><div id="mbody"></div></div></div>
 <footer style="text-align:center;padding:24px 12px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)">Posters, runtimes and plots from <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+<div id="qs"><div class="qsbox"><div class="row"><input id="qsIn" placeholder="" oninput="qsRun()" autocomplete="off"><button class="btn" onclick="closeQS()">✕</button></div><div id="qsRes"></div></div></div>
+<div id="more"><div class="morebox"></div></div>
+<nav id="bnav"></nav>
 <div class="toast" id="toast"></div>
 <script>
 (async()=>{"use strict";
@@ -236,7 +255,11 @@ function toggleQ(f){const k=FILMS[f].k;if(S.q[k])delete S.q[k];else S.q[k]=Date.
 const ROUTES=[['#home','home'],['#season','seasons'],['#awards','awards'],['#browse','browse'],['#lists','lists'],['#predict','predict'],['#stats','stats'],['#compare','compare'],['#calendar','calendar'],['#quiz','quiz'],['#account','account']];
 function go(h){location.hash=h}
 function nav(){const h=(location.hash||'#home').split('-')[0];document.getElementById('nav').innerHTML=ROUTES.map(([r,k])=>`<a href="${r}" class="${(h===r||(r==='#awards'&&h==='#award'))?'on':''}">${t(k)}</a>`).join('')}
-function render(){
+function bnav(){const h=(location.hash||'#home').split('-')[0];const B=[['#home','🏠','home'],['#season','📅','seasons'],['#browse','🔍','browse'],['#lists','🔖','lists'],['#account','👤','account']];
+ document.getElementById('bnav').innerHTML=B.map(([r,i,k])=>`<a href="${r}" class="${h===r||(r==='#season'&&h==='#award')?'on':''}"><span>${i}</span>${esc(t(k))}</a>`).join('')+`<a href="javascript:void 0" onclick="document.getElementById('more').classList.toggle('on')"><span>☰</span>${L==='ar'?'المزيد':'More'}</a>`;
+ const M=[['#awards','🏆','awards'],['#stats','📊','stats'],['#predict','🎯','predict'],['#compare','⚖️','compare'],['#calendar','🗓️','calendar'],['#quiz','❓','quiz']];
+ document.querySelector('#more .morebox').innerHTML=M.map(([r,i,k])=>`<a href="${r}" onclick="document.getElementById('more').classList.remove('on')"><span>${i}</span>${esc(t(k))}</a>`).join('')}
+function render(){bnav();
  document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
  document.getElementById('langBtn').textContent=L==='ar'?'EN':'عربي';
@@ -262,13 +285,33 @@ const barH=p=>`<div class="bar"><i style="width:${p.p}%"></i></div><div class="m
 function nomRow(i,showAw){const n=NOMS[i],f=n[2]>=0?FILMS[n[2]]:null;
  if(S.hide&&f&&isW(n[2])&&!showAw)return '';
  if(f&&famHide(n[2]))return '';
- return `<div class="nom ${n[4]?'w':''}">${f?`<button class="chk ${isW(n[2])?'on':''}" onclick="ck(event,${n[2]})" title="${t('watched')}">${isW(n[2])?'✓':''}</button><button class="wnt ${isQ(n[2])?'on':''}" onclick="cq(event,${n[2]})" title="${t('want')}">🔖</button>`:''}
+ return `<div class="nom ${n[4]?'w':''}">${f?`<button class="chk ${isW(n[2])?'on':''}" data-f="${n[2]}" onclick="ck(event,${n[2]})" title="${t('watched')}">${isW(n[2])?'✓':''}</button><button class="wnt ${isQ(n[2])?'on':''}" data-f="${n[2]}" onclick="cq(event,${n[2]})" title="${t('want')}">🔖</button>`:''}
  <div class="t">${f?`<span class="f ltr" onclick="openFilm(${n[2]})">${esc(f.t)}</span>`:''} ${n[3]?`<div class="p ltr">${esc(n[3])}</div>`:''}${showAw?`<div class="mut">${esc(awName(CATS[n[0]].a))} · ${esc(catName(n[0]))} · ${n[1]}</div>`:''}</div>
  ${n[4]?`<span class="trophy">🏆 ${t('winner')}</span>`:''}</div>`}
-function ck(e,f){e.stopPropagation();toggleW(f);refreshChecks(f)}
-function cq(e,f){e.stopPropagation();toggleQ(f);refreshChecks(f)}
+function ck(e,f){e.stopPropagation();toggleW(f);patchFilm(f)}
+function cq(e,f){e.stopPropagation();toggleQ(f);patchFilm(f)}
+let lazyT=null;
+function patchFilm(f){
+ const w=isW(f),q=isQ(f),gone=(S.hide&&w)||famHide(f);
+ document.querySelectorAll('[data-f="'+f+'"]').forEach(el=>{
+  if(el.classList.contains('pc')){if(gone&&!el.closest('#modal')){el.remove();return}el.classList.toggle('seen',w);
+   el.querySelectorAll('.ab').forEach((b,i)=>{if(i===0){b.classList.toggle('on',w);b.classList.toggle('w',w);b.innerHTML=(w?'✓':'👁')+`<span>${w?t('watched'):(L==='ar'?'شاهدته؟':'Seen?')}</span>`}else{b.classList.toggle('on',q);b.classList.toggle('q',q);b.innerHTML=`🔖<span>${q?(L==='ar'?'محفوظ':'Saved'):(L==='ar'?'حفظ':'Save')}</span>`}})}
+  else if(el.classList.contains('chk')){if(gone&&!el.closest('#modal')){const r=el.closest('.nom');r&&r.remove();return}el.classList.toggle('on',w);el.textContent=w?'✓':''}
+  else if(el.classList.contains('wnt')){el.classList.toggle('on',q)}
+ });
+ if(document.getElementById('modal').classList.contains('on')&&curFilm===f)openFilm(f);
+ clearTimeout(lazyT);lazyT=setTimeout(()=>{if(!document.getElementById('modal').classList.contains('on'))refreshChecks()},2500)}
 function refreshChecks(){const y=window.scrollY;render();if(document.getElementById('modal').classList.contains('on')&&curFilm!=null)openFilm(curFilm);window.scrollTo(0,y)}
 function toast(m){const e=document.getElementById('toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',1800)}
+// ---------- quick search ----------
+let QSI=null;
+function openQS(){const q=document.getElementById('qs');q.classList.add('on');const i=document.getElementById('qsIn');i.placeholder=L==='ar'?'اكتب اسم فيلم أو ممثل أو مخرج...':'Film, actor or director...';i.value='';document.getElementById('qsRes').innerHTML='';setTimeout(()=>i.focus(),50)}
+function closeQS(){document.getElementById('qs').classList.remove('on')}
+function qsRun(){const raw=document.getElementById('qsIn').value.trim();const q=norm(raw);const out=document.getElementById('qsRes');if(raw.length<2){out.innerHTML='';return}
+ if(!QSI)QSI=FILMS.map((F,f)=>[f,norm(F.t),((MM[F.k]||{}).ar||'')]);
+ const fs=QSI.filter(([f,n,a])=>(q&&n.includes(q))||(a&&a.includes(raw))).map(x=>x[0]).sort((a,b)=>(norm(FILMS[a].t).startsWith(q)?0:1)-(norm(FILMS[b].t).startsWith(q)?0:1)||SCORE[b]-SCORE[a]).slice(0,30);
+ const ppl=[...new Set([...Object.keys(people()),...Object.keys(credIndex())])].filter(p=>q&&norm(p).includes(q)).slice(0,10);
+ out.innerHTML=(ppl.length?`<div class="row" style="margin:8px 0">${ppl.map(p=>`<a class="pill" href="javascript:void 0" onclick='closeQS();openCredit(${JSON.stringify(p).replace(/'/g,"&#39;")})'>👤 ${esc(p)}</a>`).join('')}</div>`:'')+(fs.length?fs.map(f=>`<div class="nom" style="cursor:pointer" onclick="closeQS();openFilm(${f})"><div class="t"><span class="f ltr">${esc(FILMS[f].t)}</span> <span class="mut">(${FILMS[f].y})</span>${arT(f)?`<div class="mut">${esc(arT(f))}</div>`:''}</div>${FILMS[f].w?`<span class="pill">🏆 ${FILMS[f].w}</span>`:''}</div>`).join(''):`<p class="mut">${L==='ar'?'لا نتائج':'No results'}</p>`)}
 // ---------- posters & seasons ----------
 const OPEN=new Set();document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.k){if(d.open)OPEN.add(d.dataset.k);else OPEN.delete(d.dataset.k)}},true);
 const META=window.META,MM=META.m,GEN=META.genres;
@@ -304,7 +347,7 @@ const fmtRt=m=>m?(L==='ar'?`${Math.floor(m/60)} س ${m%60} د`:`${Math.floor(m/6
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
 function poster(f){const F=FILMS[f];const m=meta(f);const sp=m&&m.s;
  return `<div class="po ${sp?'img':'gen'}" style="--h:${hue(F.t)}${sp?`;background-position:${(sp[1]%8)/7*100}% ${Math.floor(sp[1]/8)/7*100}%`:''}" ${sp?`data-sp="${sp[0]}"`:''}>${sp?'':`<div class="pt">${esc(F.t)}</div><div class="py">${F.y}</div>`}<span class="badges"><span class="ic w" title="${L==='ar'?'عدد مرات الفوز':'Wins'}">🏆 ${F.w}</span><span class="ic n" title="${L==='ar'?'عدد الترشيحات':'Nominations'}">🎗 ${F.n.length} ${L==='ar'?'ترشيح':'noms'}</span></span></div>`}
-function pcard(f,sub){const F=FILMS[f];if(S.hide&&isW(f))return '';if(famHide(f))return '';const at=arT(f);return `<div class="pc ${isW(f)?'seen':''}" onclick="openFilm(${f})"><div class="pw">${poster(f)}<div class="acts"><button class="ab ${isW(f)?'on w':''}" onclick="ck(event,${f})" title="${t('watched')}" aria-label="${t('watched')}">${isW(f)?'✓':'👁'}<span>${isW(f)?t('watched'):(L==='ar'?'شاهدته؟':'Seen?')}</span></button><button class="ab ${isQ(f)?'on q':''}" onclick="cq(event,${f})" title="${t('want')}" aria-label="${t('want')}">🔖<span>${isQ(f)?(L==='ar'?'محفوظ':'Saved'):(L==='ar'?'حفظ':'Save')}</span></button></div></div><div class="cap">${esc(F.t)} <i class="ly">(${F.y})</i>${at?`<b class="at">${esc(at)}</b>`:''}${sub?`<span>${esc(sub)}</span>`:''}<span class="lm">🏆 ${F.w} · 🎗 ${F.n.length}</span></div></div>`}
+function pcard(f,sub){const F=FILMS[f];if(S.hide&&isW(f))return '';if(famHide(f))return '';const at=arT(f);return `<div class="pc ${isW(f)?'seen':''}" data-f="${f}" onclick="openFilm(${f})"><div class="pw">${poster(f)}<div class="acts"><button class="ab ${isW(f)?'on w':''}" onclick="ck(event,${f})" title="${t('watched')}" aria-label="${t('watched')}">${isW(f)?'✓':'👁'}<span>${isW(f)?t('watched'):(L==='ar'?'شاهدته؟':'Seen?')}</span></button><button class="ab ${isQ(f)?'on q':''}" onclick="cq(event,${f})" title="${t('want')}" aria-label="${t('want')}">🔖<span>${isQ(f)?(L==='ar'?'محفوظ':'Saved'):(L==='ar'?'حفظ':'Save')}</span></button></div></div><div class="cap">${esc(F.t)} <i class="ly">(${F.y})</i>${at?`<b class="at">${esc(at)}</b>`:''}${sub?`<span>${esc(sub)}</span>`:''}<span class="lm">🏆 ${F.w} · 🎗 ${F.n.length}</span></div></div>`}
 let YEARS=null;const allYears=()=>YEARS||(YEARS=[...new Set(NOMS.map(n=>n[1]))].sort((a,b)=>b-a));
 function seasonPage(y){const ys=allYears();y=+y||ys.find(z=>z<=new Date().getFullYear()-1)||ys[0];
  const rows=[];NOMS.forEach((n,i)=>{if(n[1]===y)rows.push(i)});
@@ -389,7 +432,7 @@ function openFilm(f){curFilm=f;const F=FILMS[f];const ns=F.n.slice().sort((a,b)=
  const q=encodeURIComponent(F.t+' '+F.y);
  document.getElementById('mbody').innerHTML=`<div class="fhead">${poster(f)}<div><h2 class="ltr" style="margin-top:0">${esc(F.t)} <span class="mut">(${F.y})</span></h2>${arT(f)?`<div style="font-size:19px;font-weight:700;margin:-6px 0 8px">${esc(arT(f))}</div>`:''}
  <div class="row"><span class="pill">🏆 ${wins} ${t('wins')}</span><span class="pill">${ns.length} ${t('nomsShort')}</span>${F.c?`<span class="pill">${esc(F.c)}</span>`:''}${ageBadge(f)}${meta(f)&&meta(f).iv?`<span class="pill">IMDb ⭐ ${meta(f).iv}/10 · ${kfmt(meta(f).ic)} ${L==='ar'?'تقييم':'votes'}</span>`:''}${meta(f)&&meta(f).tv?`<span class="pill">TMDb ⭐ ${meta(f).tv}/10 · ${kfmt(meta(f).tc)}</span>`:''}${meta(f)&&meta(f).r?`<span class="pill">⏱ ${fmtRt(meta(f).r)}</span>`:''}${meta(f)?meta(f).g.map(g=>`<span class="pill">${esc(gname(g))}</span>`).join(''):''}</div>${meta(f)&&meta(f).ot?`<div class="mut ltr">${esc(meta(f).ot)}</div>`:''}${credLine(f)}${meta(f)&&meta(f).o?`<p class="ltr" style="font-size:14px;margin:8px 0">${esc(meta(f).o)}</p>`:''}
- <div class="row" style="margin:12px 0"><button class="btn ${isW(f)?'gold':''}" onclick="toggleW(${f});refreshChecks()">✓ ${t('watched')}</button><button class="btn ${isQ(f)?'gold':''}" onclick="toggleQ(${f});refreshChecks()">🔖 ${t('want')}</button>
+ <div class="row" style="margin:12px 0"><button class="btn ${isW(f)?'gold':''}" onclick="toggleW(${f});patchFilm(${f})">✓ ${t('watched')}</button><button class="btn ${isQ(f)?'gold':''}" onclick="toggleQ(${f});patchFilm(${f})">🔖 ${t('want')}</button>
  ${(F.i||(meta(f)||{}).im)?`<a class="btn" target="_blank" rel="noopener" href="https://www.imdb.com/title/${esc(F.i||meta(f).im)}/">IMDb</a>`:`<a class="btn" target="_blank" rel="noopener" href="https://www.imdb.com/find/?q=${q}">IMDb</a>`}
  <a class="btn" target="_blank" rel="noopener" href="https://www.justwatch.com/us/search?q=${encodeURIComponent(F.t)}">${t('where')}</a>
  <a class="btn" target="_blank" rel="noopener" href="${meta(f)?'https://www.themoviedb.org/movie/'+meta(f).id:'https://www.themoviedb.org/search?query='+q}">TMDb</a></div></div></div>
@@ -399,6 +442,8 @@ function openFilm(f){curFilm=f;const F=FILMS[f];const ns=F.n.slice().sort((a,b)=
  document.getElementById('modal').classList.add('on')}
 function rate(f,v){const k=FILMS[f].k;S.r[k]=S.r[k]===v?0:v;if(!S.r[k])delete S.r[k];save();openFilm(f)}
 function closeModal(){document.getElementById('modal').classList.remove('on');curFilm=null;}
+document.getElementById('more').onclick=e=>{if(e.target.id==='more')e.target.classList.remove('on')};
+document.getElementById('qs').onclick=e=>{if(e.target.id==='qs')closeQS()};
 document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
 function openPerson(p){curFilm=null;const P=people()[p]||[];const w=P.filter(i=>NOMS[i][4]).length;
  document.getElementById('mbody').innerHTML=`<h2 class="ltr" style="margin-top:0">👤 ${esc(p)}</h2><div class="row"><span class="pill">${L==='ar'?`رُشّح ${P.length} مرة وفاز ${w} مرة`:`${P.length} nominations, ${w} wins`}</span></div><div class="card" style="padding:0;margin-top:10px">${P.slice().sort((a,b)=>NOMS[a][1]-NOMS[b][1]).map(i=>nomRow(i,true)).join('')}</div>`;
@@ -411,7 +456,7 @@ function listDefs(){const bp=new Set(topWinners(BP));const fest=new Set([...topW
  const arab=new Set();['carthage','cairo','redsea'].forEach(id=>(byAw[awIdx(id)]||[]).forEach(i=>arab.add(NOMS[i][2])));
  return [['lists_bp',[...bp]],['lists_palme',topWinners(topCat('cannes'))],['lists_lion',topWinners(topCat('venice'))],['lists_bear',topWinners(topCat('berlin'))],['lists_double',[...bp].filter(f=>fest.has(f))],['lists_top100',top100],['lists_arab',[...arab]]]}
 let openList=null;
-function filmLine(f){const F=FILMS[f];return `<div class="nom"><button class="chk ${isW(f)?'on':''}" onclick="ck(event,${f})">${isW(f)?'✓':''}</button><button class="wnt ${isQ(f)?'on':''}" onclick="cq(event,${f})">🔖</button><div class="t"><span class="f ltr" onclick="openFilm(${f})">${esc(F.t)}</span> <span class="mut">(${F.y})</span>${S.r[F.k]?` <span class="pill">★ ${S.r[F.k]}/10</span>`:''}</div>${F.w?`<span class="pill">🏆 ${F.w}</span>`:''}</div>`}
+function filmLine(f){const F=FILMS[f];return `<div class="nom"><button class="chk ${isW(f)?'on':''}" data-f="${f}" onclick="ck(event,${f})">${isW(f)?'✓':''}</button><button class="wnt ${isQ(f)?'on':''}" data-f="${f}" onclick="cq(event,${f})">🔖</button><div class="t"><span class="f ltr" onclick="openFilm(${f})">${esc(F.t)}</span> <span class="mut">(${F.y})</span>${S.r[F.k]?` <span class="pill">★ ${S.r[F.k]}/10</span>`:''}</div>${F.w?`<span class="pill">🏆 ${F.w}</span>`:''}</div>`}
 const keyIdx=()=>{const m={};FILMS.forEach((f,i)=>m[f.k]=i);return m};
 function listsPage(){const m=keyIdx();const want=Object.keys(S.q).map(k=>m[k]).filter(x=>x!=null);const wat=Object.keys(S.w).map(k=>m[k]).filter(x=>x!=null).sort((a,b)=>(S.r[FILMS[b].k]||0)-(S.r[FILMS[a].k]||0));
  const defs=listDefs();
@@ -522,8 +567,14 @@ document.getElementById('langBtn').onclick=()=>{L=L==='ar'?'en':'ar';localStorag
 let theme=localStorage.getItem('aa_theme')||'dark';const applyTheme=()=>{document.body.classList.toggle('light',theme==='light');document.getElementById('themeBtn').textContent=theme==='light'?'🌙':'☀️'};
 document.getElementById('themeBtn').onclick=()=>{theme=theme==='light'?'dark':'light';localStorage.setItem('aa_theme',theme);applyTheme()};
 document.getElementById('randBtn').onclick=()=>{const pool=FILMS.map((f,i)=>i).filter(i=>FILMS[i].w&&!isW(i));openFilm(pool[Math.floor(Math.random()*pool.length)])};
-applyTheme();render();tick();initSync();scheduleNotifs();{const P=pendingUpdates();if(P.length)setTimeout(()=>toast(L==='ar'?'🔔 صدرت نتائج '+P[0][2]+' — اطلب من Claude التحديث':'New results out — ask Claude to update'),1500)}
-Object.assign(window,{openCredit,profLogin,profLogout,setHideAw,saveFile,go,ck,cq,openFilm,closeModal,openPerson,rate,toggleW,toggleQ,refreshChecks,markReal,newQ,ans,shareImg,exportJ,importJ,importTxt,save,toast,doBrowse,render,t,FILMS});
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+{let last=null;try{last=JSON.parse(LS.get('aa_last')||'null')}catch(e){}
+ if(!location.hash&&last&&last.h&&last.h!=='#login'){history.replaceState(null,'',last.h);render();setTimeout(()=>window.scrollTo(0,last.y||0),350)}else render()}
+let lastT=null;const saveLast=()=>{clearTimeout(lastT);lastT=setTimeout(()=>LS.set('aa_last',JSON.stringify({h:location.hash||'#home',y:Math.round(window.scrollY)})),400)};
+window.addEventListener('scroll',saveLast,{passive:true});window.addEventListener('hashchange',saveLast);
+applyTheme();tick();initSync();scheduleNotifs();{const P=pendingUpdates();if(P.length)setTimeout(()=>toast(L==='ar'?'🔔 صدرت نتائج '+P[0][2]+' — اطلب من Claude التحديث':'New results out — ask Claude to update'),1500)}
+window.__back=()=>{const m=document.getElementById('modal');if(m.classList.contains('on')){closeModal();return true}if(document.getElementById('qs')&&document.getElementById('qs').classList.contains('on')){closeQS();return true}if(document.getElementById('more')&&document.getElementById('more').classList.contains('on')){document.getElementById('more').classList.remove('on');return true}if((location.hash||'#home')!=='#home'){history.back();return true}return false};
+Object.assign(window,{patchFilm,openQS,closeQS,qsRun,openCredit,profLogin,profLogout,setHideAw,saveFile,go,ck,cq,openFilm,closeModal,openPerson,rate,toggleW,toggleQ,refreshChecks,markReal,newQ,ans,shareImg,exportJ,importJ,importTxt,save,toast,doBrowse,render,t,FILMS});
 Object.defineProperty(window,'S',{get:()=>S,configurable:true});Object.defineProperty(window,'BR',{get:()=>BR,configurable:true});Object.defineProperty(window,'openList',{get:()=>openList,set:v=>{openList=v},configurable:true});
 })();
 </script>

@@ -46,13 +46,17 @@ public class MainActivity extends Activity {
       }
     });
     if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7);
-    if(b!=null) web.restoreState(b); else web.loadUrl("https://"+HOST+"/index.html#home");
+    if(b!=null) web.restoreState(b); else web.loadUrl("https://"+HOST+"/index.html");
   }
   @Override protected void onActivityResult(int req,int res,Intent data){
     if(req==42&&fileCb!=null){ Uri[] r=null; if(res==RESULT_OK&&data!=null&&data.getData()!=null) r=new Uri[]{data.getData()}; fileCb.onReceiveValue(r); fileCb=null; }
   }
   @Override protected void onSaveInstanceState(Bundle o){ super.onSaveInstanceState(o); web.saveState(o); }
-  @Override public void onBackPressed(){ if(web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+  @Override public void onBackPressed(){
+    web.evaluateJavascript("(window.__back&&window.__back())?'1':'0'", new ValueCallback<String>(){ public void onReceiveValue(String v){
+      if(v==null||!v.contains("1")) MainActivity.super.onBackPressed();
+    }});
+  }
   class Bridge {
     @JavascriptInterface public boolean saveFile(String name,String data){
       try{
