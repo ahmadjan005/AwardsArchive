@@ -123,6 +123,11 @@ body.v-list .pc .cap .at{font-size:12px}body.v-list .pc .cap span{display:inline
 body.v-list .acts{grid-column:3;grid-row:1;position:static;display:flex;gap:6px}body.v-list .ab{min-height:34px;padding:0 10px;background:var(--card2);color:var(--tx);border:1px solid var(--line)}
 body.v-list .pc.seen .po{outline-width:2px}
 @media(max-width:560px){body.v-list .ab span{display:none}}
+.awd>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.awd>summary::-webkit-details-marker{display:none}
+.awd .aws{display:flex;align-items:baseline;gap:12px;font:700 22px var(--hd);color:var(--gold)}.awd .aws .mut{font:400 14px var(--hd)}
+.chev{transition:transform .2s;color:var(--mut);font-size:18px}details[open]>summary .chev{transform:rotate(180deg)}
+.awd:not([open]){padding-bottom:16px}
 .hidebtn.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .pc .cap{font-size:13px;margin-top:6px;line-height:1.3;direction:ltr;text-align:center}
 .pc .cap .at{display:block;direction:rtl;font-size:13px;color:var(--tx)}
@@ -265,6 +270,7 @@ function cq(e,f){e.stopPropagation();toggleQ(f);refreshChecks(f)}
 function refreshChecks(){const y=window.scrollY;render();if(document.getElementById('modal').classList.contains('on')&&curFilm!=null)openFilm(curFilm);window.scrollTo(0,y)}
 function toast(m){const e=document.getElementById('toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',1800)}
 // ---------- posters & seasons ----------
+const OPEN=new Set();document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.k){if(d.open)OPEN.add(d.dataset.k);else OPEN.delete(d.dataset.k)}},true);
 const META=window.META,MM=META.m,GEN=META.genres;
 const meta=f=>MM[FILMS[f].k]||null;
 const lazyIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const el=e.target;el.style.backgroundImage=`url(sp/${el.dataset.sp}.jpg)`;lazyIO.unobserve(el)}}),{rootMargin:'400px'});
@@ -308,12 +314,13 @@ function seasonPage(y){const ys=allYears();y=+y||ys.find(z=>z<=new Date().getFul
  return `<div class="seasonbar"><button class="btn" ${prev?`onclick="go('#season-${prev}')"`:'disabled'} title="${t('prevY')}" aria-label="${t('prevY')}">${L==='ar'?'→':'←'}</button><div class="yr">${y}</div><button class="btn" ${next?`onclick="go('#season-${next}')"`:'disabled'} title="${t('nextY')}" aria-label="${t('nextY')}">${L==='ar'?'←':'→'}</button>
  <select class="sel" onchange="go('#season-'+this.value)" aria-label="${t('pickYear')}">${ys.map(z=>`<option ${z===y?'selected':''}>${z}</option>`).join('')}</select>
  <div style="flex:1;min-width:200px">${barH(prog(fs))}</div></div>
- <h1>${t('seasonOf')} ${y}</h1><div class="row" style="margin-bottom:6px">${aws.map(a=>`<a class="pill" href="javascript:void 0" onclick="document.getElementById('aw${a}').scrollIntoView({behavior:'smooth'})">${esc(awName(a))}</a>`).join('')}</div>
+ <h1>${t('seasonOf')} ${y}</h1><div class="row" style="margin-bottom:6px">${aws.map(a=>`<a class="pill" href="javascript:void 0" onclick="const d=document.getElementById('aw${a}');d.open=true;d.scrollIntoView({behavior:'smooth'})">${esc(awName(a))}</a>`).join('')}</div>
  <div class="row" style="justify-content:space-between;margin-top:20px"><h2 style="margin:0">${t('seasonFilms')} (${fs.length})</h2>${sortSel()}</div><div class="posters" style="margin-top:12px">${fs.map(f=>pcard(f,rateLine(f))).join('')}</div>
  ${aws.map(a=>{const ar=rows.filter(i=>CATS[NOMS[i][0]].a===a);const cs=[...new Set(ar.map(i=>NOMS[i][0]))].sort((x,z)=>catOrd(x)-catOrd(z));const af=[...new Set(ar.filter(i=>NOMS[i][2]>=0).map(i=>NOMS[i][2]))];
-  return `<div class="awblock" id="aw${a}"><div class="row"><h2 style="margin:0">${esc(awName(a))}</h2><a class="btn" href="#award-${a}-${y}">${L==='ar'?'كل السنوات':'All years'}</a></div>${barH(prog(af))}
-  ${cs.map((c,j)=>{const rs=ar.filter(i=>NOMS[i][0]===c).sort((p,q)=>NOMS[q][4]-NOMS[p][4]);
-   return `<details class="cat" ${j<6?'open':''}><summary><span>${esc(catName(c))}</span><span class="mut">${rs.filter(i=>NOMS[i][2]>=0&&isW(NOMS[i][2])).length}/${rs.length}</span></summary>${rs.map(i=>nomRow(i)).join('')}</details>`}).join('')}</div>`}).join('')}`}
+  const ka='aw-'+a+'-'+y;const pa=prog(af);
+  return `<details class="awblock awd" id="aw${a}" data-k="${ka}" ${OPEN.has(ka)?'open':''}><summary><span class="aws"><b>${esc(awName(a))}</b><span class="mut">${pa.w}/${pa.n}</span></span><span class="chev">▾</span></summary><div class="row" style="justify-content:flex-end;margin:8px 0"><a class="btn" href="#award-${a}-${y}">${L==='ar'?'كل السنوات':'All years'}</a></div>${barH(pa)}
+  ${cs.map((c,j)=>{const rs=ar.filter(i=>NOMS[i][0]===c).sort((p,q)=>NOMS[q][4]-NOMS[p][4]);const kc='c-'+c+'-'+y;
+   return `<details class="cat" data-k="${kc}" ${OPEN.has(kc)?'open':''}><summary><span>${esc(catName(c))}</span><span class="row" style="gap:8px"><span class="mut">${rs.filter(i=>NOMS[i][2]>=0&&isW(NOMS[i][2])).length}/${rs.length}</span><span class="chev">▾</span></span></summary>${rs.map(i=>nomRow(i)).join('')}</details>`}).join('')}</details>`}).join('')}`}
 // ---------- pages ----------
 
 function homePage(){const UB=updateBanner();
@@ -346,7 +353,7 @@ function awardPage(a,yr){const list=byAw[a]||[];if(!list.length)return `<h1>${es
  <h2>${t('yearsList')}</h2><div class="years">${years.map(z=>`<a href="#award-${a}-${z}" class="${z===y?'on':''} ${yearDone(z)?'done':''}">${z}</a>`).join('')}</div>
  <h2>${y}${cer}</h2><div class="row" style="margin-bottom:12px"><select class="sel" onchange="go('#award-${a}-'+this.value)" aria-label="${t('pickYear')}">${years.map(z=>`<option ${z===y?'selected':''}>${z}</option>`).join('')}</select><a class="btn" href="#season-${y}">${t('seasonOf')} ${y} — ${L==='ar'?'كل الجوائز':'all awards'}</a></div><div class="card" style="margin-bottom:14px">${barH(prog(fs))}</div>
  <div class="row" style="justify-content:flex-end;margin-bottom:10px">${sortSel()}</div><div class="posters" style="margin-bottom:18px">${sortFilms(fs).slice(0,30).map(f=>pcard(f,rateLine(f))).join('')}</div>
- ${cats.map(c=>{const rs=rows.filter(i=>NOMS[i][0]===c);return `<div class="cat"><h3><span>${esc(catName(c))}</span><span class="mut">${rs.length}</span></h3>${rs.sort((p,q)=>NOMS[q][4]-NOMS[p][4]).map(i=>nomRow(i)).join('')}</div>`}).join('')}`}
+ ${cats.map(c=>{const rs=rows.filter(i=>NOMS[i][0]===c);const kc='c-'+c+'-'+y;return `<details class="cat" data-k="${kc}" ${OPEN.has(kc)?'open':''}><summary><span>${esc(catName(c))}</span><span class="row" style="gap:8px"><span class="mut">${rs.filter(i=>NOMS[i][2]>=0&&isW(NOMS[i][2])).length}/${rs.length}</span><span class="chev">▾</span></span></summary>${rs.sort((p,q)=>NOMS[q][4]-NOMS[p][4]).map(i=>nomRow(i)).join('')}</details>`}).join('')}`}
 // browse
 let BR={q:'',a:'',c:'',y1:'',y2:'',w:false,st:'',g:'',rt:'',lim:60};
 function browsePage(){return `<h1>${t('browse')}</h1><div class="filters">
