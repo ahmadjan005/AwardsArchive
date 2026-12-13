@@ -1,0 +1,32 @@
+name: Build Awards Archive APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34 build-tools;35.0.0'
+      - name: Build APK
+        run: bash android/build.sh ${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Awards-Archive-APK
+          path: Awards-Archive.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: أرشيف الجوائز 1.0.${{ github.run_number }}
+          files: Awards-Archive.apk
+          make_latest: true
