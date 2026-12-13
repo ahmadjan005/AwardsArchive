@@ -127,6 +127,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
  <span class="logo" onclick="go('#home')">🏆 <span data-t="brand"></span></span>
  <nav id="nav"></nav>
  <div class="tools">
+  <button class="btn hidebtn" id="famBtn"></button>
   <button class="btn hidebtn" id="hideBtn"></button>
   <button class="btn" id="randBtn" title="">🎲</button>
   <button class="btn" id="themeBtn">🌙</button>
@@ -200,7 +201,7 @@ const ORD=['BEST PICTURE','DIRECTING','ACTOR IN A LEADING ROLE','ACTRESS IN A LE
 const catOrd=c=>{const o=ORD.indexOf(CATS[c].en);return o>=0?o:(CATS[c].top?-1:100+c)};
 const titleCase=s=>s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s(])\w/g,m=>m.toUpperCase()):s;
 // ---------- state ----------
-let S={w:{},q:{},r:{},no:{},p:{},pw:{},name:'',hide:false,hideAw:{},sort:'imp'};
+let S={w:{},q:{},r:{},no:{},p:{},pw:{},name:'',hide:false,hideAw:{},sort:'imp',fam:false};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(SK())||'{}'))}catch(e){}
 let db=null,uid=null,syncReady=false,saveTimer=null;
 function save(){try{localStorage.setItem(SK(),JSON.stringify(S))}catch(e){}clearTimeout(saveTimer);saveTimer=setTimeout(pushRemote,1200)}
@@ -215,7 +216,7 @@ function render(){
  document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
  document.getElementById('langBtn').textContent=L==='ar'?'EN':'عربي';
- document.getElementById('randBtn').title=t('random');const hb=document.getElementById('hideBtn');hb.classList.toggle('on',!!S.hide);hb.textContent=S.hide?(L==='ar'?'👁 إظهار المشاهَد':'👁 Show seen'):(L==='ar'?'🙈 إخفاء المشاهَد':'🙈 Hide seen');hb.title=L==='ar'?'إخفاء/إظهار الأفلام التي شاهدتها':'Hide/show watched films';
+ document.getElementById('randBtn').title=t('random');const fb=document.getElementById('famBtn');fb.classList.toggle('on',!!S.fam);fb.textContent=(L==='ar'?'👨‍👩‍👧 عائلي':'👨‍👩‍👧 Family');fb.title=L==='ar'?'إخفاء الأفلام المصنفة +17 و+18':'Hide 17+ and 18+ films';const hb=document.getElementById('hideBtn');hb.classList.toggle('on',!!S.hide);hb.textContent=S.hide?(L==='ar'?'👁 إظهار المشاهَد':'👁 Show seen'):(L==='ar'?'🙈 إخفاء المشاهَد':'🙈 Hide seen');hb.title=L==='ar'?'إخفاء/إظهار الأفلام التي شاهدتها':'Hide/show watched films';
  nav();const p=(location.hash||'#home').slice(1).split('-');p.unshift('');if(p[1]==='home')p[1]='';
  const app=document.getElementById('app');
  if(p[1]==='award'&&p[2])return app.innerHTML=awardPage(+p[2],p[3]);
@@ -236,6 +237,7 @@ function prog(list){const n=list.length,w=list.filter(isW).length;return {n,w,p:
 const barH=p=>`<div class="bar"><i style="width:${p.p}%"></i></div><div class="mut">${t('watchedN')} ${p.w} ${t('of')} ${p.n} — ${p.p}%</div>`;
 function nomRow(i,showAw){const n=NOMS[i],f=n[2]>=0?FILMS[n[2]]:null;
  if(S.hide&&f&&isW(n[2])&&!showAw)return '';
+ if(f&&famHide(n[2]))return '';
  return `<div class="nom ${n[4]?'w':''}">${f?`<button class="chk ${isW(n[2])?'on':''}" onclick="ck(event,${n[2]})" title="${t('watched')}">${isW(n[2])?'✓':''}</button><button class="wnt ${isQ(n[2])?'on':''}" onclick="cq(event,${n[2]})" title="${t('want')}">🔖</button>`:''}
  <div class="t">${f?`<span class="f ltr" onclick="openFilm(${n[2]})">${esc(f.t)}</span>`:''} ${n[3]?`<div class="p ltr">${esc(n[3])}</div>`:''}${showAw?`<div class="mut">${esc(awName(CATS[n[0]].a))} · ${esc(catName(n[0]))} · ${n[1]}</div>`:''}</div>
  ${n[4]?`<span class="trophy">🏆 ${t('winner')}</span>`:''}</div>`}
@@ -259,6 +261,16 @@ function sortFilms(arr){const k=S.sort||'w';const g=(f,x)=>((MM[FILMS[f].k]||{})
  if(k==='iv'||k==='tv'){const mn=k==='iv'?'ic':'tc';arr=arr.slice().sort((a,b)=>((g(b,mn)>=500)-(g(a,mn)>=500))||fn(a,b));return arr}
  return arr.slice().sort(fn)}
 const sortSel=()=>`<label class="row mut" style="gap:6px">${L==='ar'?'ترتيب حسب':'Sort by'} <select class="sel" onchange="S.sort=this.value;save();refreshChecks()">${SORTS.map(([k,a,e])=>`<option value="${k}" ${S.sort===k?'selected':''}>${L==='ar'?a:e}</option>`).join('')}</select></label>`;
+const AGE=[['🟢','للجميع','All ages'],['🟡','بإشراف الأهل','Parental guidance'],['🟠','+13','13+'],['🔴','+17','17+'],['⛔','+18','18+']];
+const ageOf=f=>{const a=(MM[FILMS[f].k]||{}).a;return a==null?-1:a};
+const famHide=f=>S.fam&&ageOf(f)>=3;
+const ageBadge=f=>{const a=ageOf(f);return a<0?`<span class="pill">${L==='ar'?'غير مصنّف عمرياً':'Not rated'}</span>`:`<span class="pill">${AGE[a][0]} ${L==='ar'?AGE[a][1]:AGE[a][2]}</span>`};
+let CREDIX=null;function credIndex(){if(CREDIX)return CREDIX;CREDIX={};FILMS.forEach((F,f)=>{const m=MM[F.k];if(!m)return;[...(m.d||[]),...(m.c||[])].forEach(p=>{(CREDIX[p]=CREDIX[p]||[]).push(f)})});return CREDIX}
+function openCredit(p){curFilm=null;const fs=sortFilms(credIndex()[p]||[]);const P=people()[p]||[];const w=P.filter(i=>NOMS[i][4]).length;
+ document.getElementById('mbody').innerHTML=`<h2 class="ltr" style="margin-top:0">👤 ${esc(p)}</h2><div class="row"><span class="pill">${L==='ar'?`${fs.length} فيلماً في الأرشيف`:`${fs.length} films in the archive`}</span>${P.length?`<span class="pill">${L==='ar'?`رُشّح ${P.length} مرة وفاز ${w}`:`${P.length} noms, ${w} wins`}</span>`:''}</div><div class="posters" style="margin-top:12px">${fs.map(f=>pcard(f,String(FILMS[f].y))).join('')}</div>`;
+ document.getElementById('modal').classList.add('on')}
+const credLine=f=>{const m=MM[FILMS[f].k]||{};const lk=n=>`<a href="javascript:void 0" class="ltr" onclick='openCredit(${JSON.stringify(n).replace(/'/g,"&#39;")})'>${esc(n)}</a>`;
+ return (m.d&&m.d.length||m.c&&m.c.length)?`<div style="margin:8px 0;font-size:15px">${m.d&&m.d.length?`<div><span class="mut">${L==='ar'?'إخراج:':'Director:'}</span> ${m.d.map(lk).join('، ')}</div>`:''}${m.c&&m.c.length?`<div><span class="mut">${L==='ar'?'بطولة:':'Starring:'}</span> ${m.c.map(lk).join('، ')}</div>`:''}</div>`:''};
 const arT=f=>L==='ar'?((MM[FILMS[f].k]||{}).ar||''):'';
 const kfmt=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(n);
 const rateLine=f=>{const m=MM[FILMS[f].k]||{};return [m.iv?`IMDb ⭐ ${m.iv} (${kfmt(m.ic)})`:'',m.tv&&!m.iv?`TMDb ⭐ ${m.tv}`:''].filter(Boolean).join(' · ')};
@@ -267,7 +279,7 @@ const fmtRt=m=>m?(L==='ar'?`${Math.floor(m/60)} س ${m%60} د`:`${Math.floor(m/6
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
 function poster(f){const F=FILMS[f];const m=meta(f);const sp=m&&m.s;
  return `<div class="po ${sp?'img':'gen'}" style="--h:${hue(F.t)}${sp?`;background-position:${(sp[1]%8)/7*100}% ${Math.floor(sp[1]/8)/7*100}%`:''}" ${sp?`data-sp="${sp[0]}"`:''}>${sp?'':`<div class="pt">${esc(F.t)}</div><div class="py">${F.y}</div>`}<span class="badges"><span class="ic w" title="${L==='ar'?'عدد مرات الفوز':'Wins'}">🏆 ${F.w}</span><span class="ic n" title="${L==='ar'?'عدد الترشيحات':'Nominations'}">🎗 ${F.n.length} ${L==='ar'?'ترشيح':'noms'}</span></span></div>`}
-function pcard(f,sub){const F=FILMS[f];if(S.hide&&isW(f))return '';const at=arT(f);return `<div class="pc ${isW(f)?'seen':''}" onclick="openFilm(${f})"><div class="pw">${poster(f)}<div class="acts"><button class="ab ${isW(f)?'on w':''}" onclick="ck(event,${f})" title="${t('watched')}" aria-label="${t('watched')}">${isW(f)?'✓':'👁'}<span>${isW(f)?t('watched'):(L==='ar'?'شاهدته؟':'Seen?')}</span></button><button class="ab ${isQ(f)?'on q':''}" onclick="cq(event,${f})" title="${t('want')}" aria-label="${t('want')}">🔖<span>${isQ(f)?(L==='ar'?'محفوظ':'Saved'):(L==='ar'?'حفظ':'Save')}</span></button></div></div><div class="cap">${esc(F.t)}${at?`<b class="at">${esc(at)}</b>`:''}${sub?`<span>${esc(sub)}</span>`:''}</div></div>`}
+function pcard(f,sub){const F=FILMS[f];if(S.hide&&isW(f))return '';if(famHide(f))return '';const at=arT(f);return `<div class="pc ${isW(f)?'seen':''}" onclick="openFilm(${f})"><div class="pw">${poster(f)}<div class="acts"><button class="ab ${isW(f)?'on w':''}" onclick="ck(event,${f})" title="${t('watched')}" aria-label="${t('watched')}">${isW(f)?'✓':'👁'}<span>${isW(f)?t('watched'):(L==='ar'?'شاهدته؟':'Seen?')}</span></button><button class="ab ${isQ(f)?'on q':''}" onclick="cq(event,${f})" title="${t('want')}" aria-label="${t('want')}">🔖<span>${isQ(f)?(L==='ar'?'محفوظ':'Saved'):(L==='ar'?'حفظ':'Save')}</span></button></div></div><div class="cap">${esc(F.t)}${at?`<b class="at">${esc(at)}</b>`:''}${sub?`<span>${esc(sub)}</span>`:''}</div></div>`}
 let YEARS=null;const allYears=()=>YEARS||(YEARS=[...new Set(NOMS.map(n=>n[1]))].sort((a,b)=>b-a));
 function seasonPage(y){const ys=allYears();y=+y||ys.find(z=>z<=new Date().getFullYear()-1)||ys[0];
  const rows=[];NOMS.forEach((n,i)=>{if(n[1]===y)rows.push(i)});
@@ -335,6 +347,7 @@ function doBrowse(){const q=norm(BR.q);const out=[];
  for(let i=NOMS.length-1;i>=0;i--){const n=NOMS[i],c=CATS[n[0]];
   if(BR.a!==''&&c.a!=BR.a)continue;if(BR.c!==''&&n[0]!=BR.c)continue;if(BR.w&&!n[4])continue;
   if(S.hide&&n[2]>=0&&isW(n[2]))continue;
+  if(n[2]>=0&&famHide(n[2]))continue;
   if(BR.y1&&n[1]<+BR.y1)continue;if(BR.y2&&n[1]>+BR.y2)continue;
   if(BR.st){if(n[2]<0)continue;if(BR.st==='w'&&!isW(n[2]))continue;if(BR.st==='n'&&isW(n[2]))continue;if(BR.st==='q'&&!isQ(n[2]))continue}
   if(BR.g!==''||BR.rt){if(n[2]<0)continue;const m=MM[FILMS[n[2]].k];if(!m)continue;if(BR.g!==''&&!m.g.includes(+BR.g))continue;if(BR.rt&&(!m.r||m.r>+BR.rt))continue}
@@ -349,7 +362,7 @@ function openFilm(f){curFilm=f;const F=FILMS[f];const ns=F.n.slice().sort((a,b)=
  const wins=ns.filter(i=>NOMS[i][4]).length;const r=S.r[k]||0;
  const q=encodeURIComponent(F.t+' '+F.y);
  document.getElementById('mbody').innerHTML=`<div class="fhead">${poster(f)}<div><h2 class="ltr" style="margin-top:0">${esc(F.t)} <span class="mut">(${F.y})</span></h2>${arT(f)?`<div style="font-size:19px;font-weight:700;margin:-6px 0 8px">${esc(arT(f))}</div>`:''}
- <div class="row"><span class="pill">🏆 ${wins} ${t('wins')}</span><span class="pill">${ns.length} ${t('nomsShort')}</span>${F.c?`<span class="pill">${esc(F.c)}</span>`:''}${meta(f)&&meta(f).iv?`<span class="pill">IMDb ⭐ ${meta(f).iv}/10 · ${kfmt(meta(f).ic)} ${L==='ar'?'تقييم':'votes'}</span>`:''}${meta(f)&&meta(f).tv?`<span class="pill">TMDb ⭐ ${meta(f).tv}/10 · ${kfmt(meta(f).tc)}</span>`:''}${meta(f)&&meta(f).r?`<span class="pill">⏱ ${fmtRt(meta(f).r)}</span>`:''}${meta(f)?meta(f).g.map(g=>`<span class="pill">${esc(gname(g))}</span>`).join(''):''}</div>${meta(f)&&meta(f).ot?`<div class="mut ltr">${esc(meta(f).ot)}</div>`:''}${meta(f)&&meta(f).o?`<p class="ltr" style="font-size:14px;margin:8px 0">${esc(meta(f).o)}</p>`:''}
+ <div class="row"><span class="pill">🏆 ${wins} ${t('wins')}</span><span class="pill">${ns.length} ${t('nomsShort')}</span>${F.c?`<span class="pill">${esc(F.c)}</span>`:''}${ageBadge(f)}${meta(f)&&meta(f).iv?`<span class="pill">IMDb ⭐ ${meta(f).iv}/10 · ${kfmt(meta(f).ic)} ${L==='ar'?'تقييم':'votes'}</span>`:''}${meta(f)&&meta(f).tv?`<span class="pill">TMDb ⭐ ${meta(f).tv}/10 · ${kfmt(meta(f).tc)}</span>`:''}${meta(f)&&meta(f).r?`<span class="pill">⏱ ${fmtRt(meta(f).r)}</span>`:''}${meta(f)?meta(f).g.map(g=>`<span class="pill">${esc(gname(g))}</span>`).join(''):''}</div>${meta(f)&&meta(f).ot?`<div class="mut ltr">${esc(meta(f).ot)}</div>`:''}${credLine(f)}${meta(f)&&meta(f).o?`<p class="ltr" style="font-size:14px;margin:8px 0">${esc(meta(f).o)}</p>`:''}
  <div class="row" style="margin:12px 0"><button class="btn ${isW(f)?'gold':''}" onclick="toggleW(${f});refreshChecks()">✓ ${t('watched')}</button><button class="btn ${isQ(f)?'gold':''}" onclick="toggleQ(${f});refreshChecks()">🔖 ${t('want')}</button>
  ${(F.i||(meta(f)||{}).im)?`<a class="btn" target="_blank" rel="noopener" href="https://www.imdb.com/title/${esc(F.i||meta(f).im)}/">IMDb</a>`:`<a class="btn" target="_blank" rel="noopener" href="https://www.imdb.com/find/?q=${q}">IMDb</a>`}
  <a class="btn" target="_blank" rel="noopener" href="https://www.justwatch.com/us/search?q=${encodeURIComponent(F.t)}">${t('where')}</a>
@@ -471,13 +484,14 @@ async function loadBoard(){const el=document.getElementById('board');if(!el)retu
  try{const qs=await db.collection('board').get();const rows=qs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.score-a.score||b.watched-a.watched);let names={};try{names=await window._user.profiles(rows.map(r=>r.id))}catch(e){}
   el.innerHTML=`<table><tr><th>#</th><th>${t('person')}</th><th>${t('points')}</th><th>${t('watched')}</th></tr>${rows.map((r,j)=>`<tr><td>${j+1}</td><td>${esc(r.name||names[r.id]?.name||'—')}</td><td>${r.score|0}</td><td>${r.watched|0}</td></tr>`).join('')}</table>`}catch(e){el.innerHTML=`<span class="mut">${t('syncOff')}</span>`}}
 // ---------- misc ----------
+document.getElementById('famBtn').onclick=()=>{S.fam=!S.fam;save();toast(S.fam?(L==='ar'?'الوضع العائلي مفعّل: أُخفيت أفلام +17 و+18':'Family mode on'):(L==='ar'?'أُلغي الوضع العائلي':'Family mode off'));refreshChecks()};
 document.getElementById('hideBtn').onclick=()=>{S.hide=!S.hide;save();refreshChecks()};
 document.getElementById('langBtn').onclick=()=>{L=L==='ar'?'en':'ar';localStorage.setItem('aa_lang',L);render()};
 let theme=localStorage.getItem('aa_theme')||'dark';const applyTheme=()=>{document.body.classList.toggle('light',theme==='light');document.getElementById('themeBtn').textContent=theme==='light'?'🌙':'☀️'};
 document.getElementById('themeBtn').onclick=()=>{theme=theme==='light'?'dark':'light';localStorage.setItem('aa_theme',theme);applyTheme()};
 document.getElementById('randBtn').onclick=()=>{const pool=FILMS.map((f,i)=>i).filter(i=>FILMS[i].w&&!isW(i));openFilm(pool[Math.floor(Math.random()*pool.length)])};
 applyTheme();render();tick();initSync();
-Object.assign(window,{profLogin,profLogout,setHideAw,saveFile,go,ck,cq,openFilm,closeModal,openPerson,rate,toggleW,toggleQ,refreshChecks,markReal,newQ,ans,shareImg,exportJ,importJ,importTxt,save,toast,doBrowse,render,t,FILMS});
+Object.assign(window,{openCredit,profLogin,profLogout,setHideAw,saveFile,go,ck,cq,openFilm,closeModal,openPerson,rate,toggleW,toggleQ,refreshChecks,markReal,newQ,ans,shareImg,exportJ,importJ,importTxt,save,toast,doBrowse,render,t,FILMS});
 Object.defineProperty(window,'S',{get:()=>S,configurable:true});Object.defineProperty(window,'BR',{get:()=>BR,configurable:true});Object.defineProperty(window,'openList',{get:()=>openList,set:v=>{openList=v},configurable:true});
 })();
 </script>
