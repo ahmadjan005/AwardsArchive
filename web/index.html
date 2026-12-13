@@ -297,12 +297,12 @@ function seasonPage(y){const ys=allYears();y=+y||ys.find(z=>z<=new Date().getFul
    return `<details class="cat" ${j<6?'open':''}><summary><span>${esc(catName(c))}</span><span class="mut">${rs.filter(i=>NOMS[i][2]>=0&&isW(NOMS[i][2])).length}/${rs.length}</span></summary>${rs.map(i=>nomRow(i)).join('')}</details>`}).join('')}</div>`}).join('')}`}
 // ---------- pages ----------
 
-function homePage(){
+function homePage(){const UB=updateBanner();
  const allF=new Set();NOMS.forEach(n=>n[2]>=0&&allF.add(n[2]));const P=prog([...allF]);
  const wins=new Set();NOMS.forEach(n=>n[4]&&n[2]>=0&&wins.add(n[2]));const PW=prog([...wins]);
  const covered=AW.filter(a=>a.n>0).length;
  const ys=allYears();const cy=ys.find(z=>z<=new Date().getFullYear()-1)||ys[0];const bpw=(byCat[BP]||[]).filter(i=>NOMS[i][4]).sort((a,b)=>NOMS[a][1]-NOMS[b][1]).map(i=>NOMS[i][2]).slice(-3);
- return `<section class="hero"><div><h1>${L==='ar'?'دليلك لكل الجوائز السينمائية':'Your checklist for every film award'}</h1><p class="mut">${t('heroSub')}</p>
+ return UB+`<section class="hero"><div><h1>${L==='ar'?'دليلك لكل الجوائز السينمائية':'Your checklist for every film award'}</h1><p class="mut">${t('heroSub')}</p>
  <div class="row" style="margin-top:14px"><button class="btn gold" onclick="go('#season-${cy}')">${t('openSeason')} ${cy}</button><select class="sel" onchange="go('#season-'+this.value)" style="color:#1b1711;background:#f5efe3" aria-label="${t('pickYear')}">${ys.map(z=>`<option ${z===cy?'selected':''}>${z}</option>`).join('')}</select></div>
  <div class="mut" style="margin-top:16px">${t('countdown')}</div><div class="big" id="cd"></div></div>
  <div class="strip">${bpw.map(f=>`<div class="pc" onclick="openFilm(${f})">${poster(f)}</div>`).join('')}</div></section>
@@ -426,7 +426,12 @@ function comparePage(){const bpY={};topWinners(BP).forEach(f=>{});(byCat[BP]||[]
  return `<h1>${t('compare')}</h1><p class="mut">${t('predIdx')}</p><div class="card"><table><tr><th>${t('awards')}</th><th>${t('category')}</th><th>${t('agree')}</th><th>${t('yearsCmp')}</th><th>${L==='ar'?'أمثلة':'Examples'}</th></tr>
  ${rows.map(r=>`<tr><td>${esc(awName(r.ai))}</td><td>${esc(catName(r.c))}</td><td><b>${Math.round(r.hit*100/r.tot)}%</b><div class="bar"><i style="width:${r.hit*100/r.tot}%"></i></div></td><td>${r.hit}/${r.tot}</td><td class="mut ltr">${r.ex.map(f=>esc(FILMS[f].t)).join(' · ')}</td></tr>`).join('')}</table></div>`}
 // calendar
-const CAL=[['2026-12-15','Oscar shortlists','القوائم القصيرة للأوسكار'],['2027-01-03','Critics\' Choice Awards','جوائز اختيار النقاد'],['2027-01-10','Golden Globes','الغولدن غلوب'],['2027-01-21','Oscar nominations announced','إعلان ترشيحات الأوسكار'],['2027-01-21','Sundance Film Festival opens (Boulder)','افتتاح مهرجان صندانس (بولدر)'],['2027-02-27','Producers Guild Awards','جوائز نقابة المنتجين'],['2027-02-28','Actor Awards','جوائز الممثلين'],['2027-03-14','99th Academy Awards','حفل الأوسكار الـ99'],['2028-03-05','100th Academy Awards','حفل الأوسكار الـ100']];
+const CAL=[['2026-12-15','Oscar shortlists','القوائم القصيرة للأوسكار'],['2027-01-03',"Critics' Choice Awards",'جوائز اختيار النقاد','critics','w'],['2027-01-06','Actor Awards nominations','ترشيحات جوائز الممثلين','actor','n'],['2027-01-08','Producers Guild nominations','ترشيحات نقابة المنتجين','pga','n'],['2027-01-10','Golden Globes','الغولدن غلوب','globes','w'],['2027-01-21','Oscar nominations announced','إعلان ترشيحات الأوسكار','oscars','n'],['2027-01-21','Sundance Film Festival opens (Boulder)','افتتاح مهرجان صندانس (بولدر)'],['2027-02-27','Producers Guild Awards','جوائز نقابة المنتجين','pga','w'],['2027-02-28','Actor Awards','جوائز الممثلين','actor','w'],['2027-03-14','99th Academy Awards','حفل الأوسكار الـ99','oscars','w'],['2028-03-05','100th Academy Awards','حفل الأوسكار الـ100','oscars','w']];
+const SEASONY=2026;
+function hasData(aw,kind,y){const a=awIdx(aw);if(a<0)return true;const L_=byAw[a]||[];return L_.some(i=>NOMS[i][1]===y&&(kind==='n'||NOMS[i][4]))}
+function pendingUpdates(){const now=new Date();return CAL.filter(e=>e[3]&&new Date(e[0]+'T23:00:00')<now&&!hasData(e[3],e[4],e[0]>='2028'?SEASONY+1:SEASONY))}
+function updateBanner(){const P=pendingUpdates();if(!P.length)return '';return `<div class="card" style="border-color:var(--gold);margin-bottom:14px"><h3 style="margin:0 0 6px">🔔 ${L==='ar'?'صدرت نتائج جديدة':'New results are out'}</h3>${P.map(e=>`<div>• ${esc(L==='ar'?e[2]:e[1])} (${e[0]}) — ${e[4]==='n'?(L==='ar'?'الترشيحات':'nominations'):(L==='ar'?'الفائزون':'winners')}</div>`).join('')}<p class="mut" style="margin:8px 0 0">${L==='ar'?'اطلب من Claude: «حدّث أرشيف الجوائز لضم '+P.map(e=>e[2]).join(' و')+'».':'Ask Claude to update the archive with these results.'}</p></div>`}
+function scheduleNotifs(){try{if(!window.AndroidBridge||!AndroidBridge.schedule)return;const now=Date.now();const list=CAL.filter(e=>e[3]).map((e,i)=>({id:1000+i,time:new Date(e[0]+'T09:00:00').getTime()+864e5,title:L==='ar'?'🏆 صدرت نتائج '+e[2]:'🏆 '+e[1]+' results are out',text:L==='ar'?'اطلب من Claude تحديث التطبيق لضم '+e[2]+' إلى الأرشيف.':'Ask Claude to update the app to add '+e[1]+'.'})).filter(x=>x.time>now);AndroidBridge.schedule(JSON.stringify(list))}catch(e){}}
 function calendarPage(){const now=new Date();return `<h1>${t('calendar')}</h1><div class="card" style="text-align:center;margin-bottom:12px"><div class="mut">${t('countdown')}</div><div class="big" id="cd"></div></div>
  <div class="card" style="padding:0">${CAL.map(([d,en,ar])=>{const dt=new Date(d+'T12:00:00');const past=dt<now;const dd=Math.ceil((dt-now)/864e5);return `<div class="nom ${past?'soon':''}"><span class="pill ltr">${d}</span><div class="t"><b>${esc(L==='ar'?ar:en)}</b></div><span class="mut">${past?'✓':(L==='ar'?`بعد ${dd} يوم`:`in ${dd} days`)}</span></div>`}).join('')}</div><p class="mut">${t('calNote')}</p>`}
 function tick(){const e=document.getElementById('cd');if(!e)return;const ms=new Date('2027-03-15T00:00:00Z')-new Date();if(ms<0){e.textContent='🏆';return}const d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60;e.textContent=`${d} ${t('days')} · ${h} ${t('hours')} · ${m} ${t('mins')}`}
@@ -490,7 +495,7 @@ document.getElementById('langBtn').onclick=()=>{L=L==='ar'?'en':'ar';localStorag
 let theme=localStorage.getItem('aa_theme')||'dark';const applyTheme=()=>{document.body.classList.toggle('light',theme==='light');document.getElementById('themeBtn').textContent=theme==='light'?'🌙':'☀️'};
 document.getElementById('themeBtn').onclick=()=>{theme=theme==='light'?'dark':'light';localStorage.setItem('aa_theme',theme);applyTheme()};
 document.getElementById('randBtn').onclick=()=>{const pool=FILMS.map((f,i)=>i).filter(i=>FILMS[i].w&&!isW(i));openFilm(pool[Math.floor(Math.random()*pool.length)])};
-applyTheme();render();tick();initSync();
+applyTheme();render();tick();initSync();scheduleNotifs();{const P=pendingUpdates();if(P.length)setTimeout(()=>toast(L==='ar'?'🔔 صدرت نتائج '+P[0][2]+' — اطلب من Claude التحديث':'New results out — ask Claude to update'),1500)}
 Object.assign(window,{openCredit,profLogin,profLogout,setHideAw,saveFile,go,ck,cq,openFilm,closeModal,openPerson,rate,toggleW,toggleQ,refreshChecks,markReal,newQ,ans,shareImg,exportJ,importJ,importTxt,save,toast,doBrowse,render,t,FILMS});
 Object.defineProperty(window,'S',{get:()=>S,configurable:true});Object.defineProperty(window,'BR',{get:()=>BR,configurable:true});Object.defineProperty(window,'openList',{get:()=>openList,set:v=>{openList=v},configurable:true});
 })();

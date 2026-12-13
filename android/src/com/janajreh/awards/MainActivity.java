@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
         return true;
       }
     });
+    if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7);
     if(b!=null) web.restoreState(b); else web.loadUrl("https://"+HOST+"/index.html#home");
   }
   @Override protected void onActivityResult(int req,int res,Intent data){
@@ -72,5 +73,18 @@ public class MainActivity extends Activity {
       Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,text);startActivity(Intent.createChooser(i,"Share"));
     }
     @JavascriptInterface public boolean isApp(){ return true; }
+    @JavascriptInterface public void schedule(String json){
+      try{
+        org.json.JSONArray arr=new org.json.JSONArray(json);
+        android.app.AlarmManager am=(android.app.AlarmManager)getSystemService(ALARM_SERVICE);
+        for(int i=0;i<arr.length();i++){
+          org.json.JSONObject o=arr.getJSONObject(i);
+          Intent it=new Intent(MainActivity.this,NotifReceiver.class);
+          it.putExtra("title",o.getString("title"));it.putExtra("text",o.getString("text"));it.putExtra("id",o.getInt("id"));
+          android.app.PendingIntent pi=android.app.PendingIntent.getBroadcast(MainActivity.this,o.getInt("id"),it,android.app.PendingIntent.FLAG_UPDATE_CURRENT|android.app.PendingIntent.FLAG_IMMUTABLE);
+          am.set(android.app.AlarmManager.RTC_WAKEUP,o.getLong("time"),pi);
+        }
+      }catch(Exception e){}
+    }
   }
 }
