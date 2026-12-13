@@ -158,7 +158,7 @@ body.v-list .pc.seen .po{outline-width:2px}
 .awblock{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
 .awblock>.row{justify-content:space-between}
 @media(max-width:640px){header{position:static;gap:8px;padding:8px 10px}.tools{flex-wrap:wrap}.big{font-size:30px}nav{gap:4px;padding-bottom:4px}nav a{background:var(--card);border:1px solid var(--line)}nav{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto}nav a{white-space:nowrap}main{padding:16px 12px 60px}}
-</style>
+.cf{background:#e0b43a!important;color:#1b1711!important;border-color:#e0b43a!important;animation:cfp .6s ease-in-out infinite alternate}@keyframes cfp{from{filter:brightness(1)}to{filter:brightness(1.25)}}#cfh{position:fixed;inset:0;background:#0009;z-index:90;display:grid;place-items:center;padding:20px}.cfh-b{background:var(--card,#1b1711);border:1px solid var(--gold);border-radius:16px;padding:20px;max-width:360px;text-align:center}.cfh-b p{line-height:1.8;margin:10px 0 14px}</style>
 </head>
 <body>
 <header>
@@ -288,7 +288,15 @@ function nomRow(i,showAw){const n=NOMS[i],f=n[2]>=0?FILMS[n[2]]:null;
  return `<div class="nom ${n[4]?'w':''}">${f?`<button class="chk ${isW(n[2])?'on':''}" data-f="${n[2]}" onclick="ck(event,${n[2]})" title="${t('watched')}">${isW(n[2])?'✓':''}</button><button class="wnt ${isQ(n[2])?'on':''}" data-f="${n[2]}" onclick="cq(event,${n[2]})" title="${t('want')}">🔖</button>`:''}
  <div class="t">${f?`<span class="f ltr" onclick="openFilm(${n[2]})">${esc(f.t)}</span>`:''} ${n[3]?`<div class="p ltr">${esc(n[3])}</div>`:''}${showAw?`<div class="mut">${esc(awName(CATS[n[0]].a))} · ${esc(catName(n[0]))} · ${n[1]}</div>`:''}</div>
  ${n[4]?`<span class="trophy">🏆 ${t('winner')}</span>`:''}</div>`}
-function ck(e,f){e.stopPropagation();toggleW(f);patchFilm(f)}
+function cfm(el){if(el.dataset.cf==='1'){clearTimeout(el._cft);el.dataset.cf='';el.classList.remove('cf');if(el._cfh!=null)el.innerHTML=el._cfh;return true}
+ document.querySelectorAll('[data-cf="1"]').forEach(x=>{clearTimeout(x._cft);x.dataset.cf='';x.classList.remove('cf');if(x._cfh!=null)x.innerHTML=x._cfh});
+ el.dataset.cf='1';el._cfh=el.innerHTML;el.classList.add('cf');const q=L==='ar'?'أكّد؟':'Confirm?';
+ el.innerHTML=el.classList.contains('chk')?'?':(el.classList.contains('ab')?'❓<span>'+q+'</span>':'❓ '+q);
+ el._cft=setTimeout(()=>{el.dataset.cf='';el.classList.remove('cf');el.innerHTML=el._cfh},3000);cfHint();return false}
+function cfHint(){try{if(localStorage.getItem('aa_cfhint'))return;localStorage.setItem('aa_cfhint','1')}catch(e){return}
+ const d=document.createElement('div');d.id='cfh';d.innerHTML=`<div class="cfh-b"><div style="font-size:30px">👆👆</div><b>${L==='ar'?'تعليم «شاهدته» يحتاج نقرتين':'Marking as watched takes two taps'}</b><p>${L==='ar'?'حتى لا تعلّم فيلماً بالغلط: النقرة الأولى تحوّل الزر إلى أصفر مكتوب عليه «أكّد؟»، والنقرة الثانية خلال 3 ثوانٍ تعلّمه. وإذا لم تنقر ثانيةً يرجع الزر كما كان. ونفس الشيء لإزالة العلامة.':'To avoid mistakes: the first tap turns the button yellow (Confirm?), a second tap within 3 seconds marks it. Same for unmarking.'}</p><button class="btn gold">${L==='ar'?'فهمت':'Got it'}</button></div>`;
+ d.onclick=e=>{if(e.target===d||e.target.tagName==='BUTTON')d.remove()};document.body.appendChild(d)}
+function ck(e,f){e.stopPropagation();if(!cfm(e.currentTarget))return;toggleW(f);patchFilm(f)}
 function cq(e,f){e.stopPropagation();toggleQ(f);patchFilm(f)}
 let lazyT=null;
 function patchFilm(f){
@@ -432,7 +440,7 @@ function openFilm(f){curFilm=f;const F=FILMS[f];const ns=F.n.slice().sort((a,b)=
  const q=encodeURIComponent(F.t+' '+F.y);
  document.getElementById('mbody').innerHTML=`<div class="fhead">${poster(f)}<div><h2 class="ltr" style="margin-top:0">${esc(F.t)} <span class="mut">(${F.y})</span></h2>${arT(f)?`<div class="ltr" dir="ltr" style="font-size:16px;font-style:italic;opacity:.85;margin:-6px 0 8px">${esc(arT(f))}</div>`:''}
  <div class="row"><span class="pill">🏆 ${wins} ${t('wins')}</span><span class="pill">${ns.length} ${t('nomsShort')}</span>${F.c?`<span class="pill">${esc(F.c)}</span>`:''}${ageBadge(f)}${meta(f)&&meta(f).iv?`<span class="pill">IMDb ⭐ ${meta(f).iv}/10 · ${kfmt(meta(f).ic)} ${L==='ar'?'تقييم':'votes'}</span>`:''}${meta(f)&&meta(f).tv?`<span class="pill">TMDb ⭐ ${meta(f).tv}/10 · ${kfmt(meta(f).tc)}</span>`:''}${meta(f)&&meta(f).r?`<span class="pill">⏱ ${fmtRt(meta(f).r)}</span>`:''}${meta(f)?meta(f).g.map(g=>`<span class="pill">${esc(gname(g))}</span>`).join(''):''}</div>${meta(f)&&meta(f).ot?`<div class="mut ltr">${esc(meta(f).ot)}</div>`:''}${credLine(f)}${meta(f)&&meta(f).o?`<p class="ltr" style="font-size:14px;margin:8px 0">${esc(meta(f).o)}</p>`:''}
- <div class="row" style="margin:12px 0"><button class="btn ${isW(f)?'gold':''}" onclick="toggleW(${f});patchFilm(${f})">✓ ${t('watched')}</button><button class="btn ${isQ(f)?'gold':''}" onclick="toggleQ(${f});patchFilm(${f})">🔖 ${t('want')}</button>
+ <div class="row" style="margin:12px 0"><button class="btn ${isW(f)?'gold':''}" onclick="if(cfm(this)){toggleW(${f});patchFilm(${f});this.classList.toggle('gold',isW(${f}))}">✓ ${t('watched')}</button><button class="btn ${isQ(f)?'gold':''}" onclick="toggleQ(${f});patchFilm(${f})">🔖 ${t('want')}</button>
  ${(F.i||(meta(f)||{}).im)?`<a class="btn" target="_blank" rel="noopener" href="https://www.imdb.com/title/${esc(F.i||meta(f).im)}/">IMDb</a>`:`<a class="btn" target="_blank" rel="noopener" href="https://www.imdb.com/find/?q=${q}">IMDb</a>`}
  <a class="btn" target="_blank" rel="noopener" href="https://www.justwatch.com/us/search?q=${encodeURIComponent(F.t)}">${t('where')}</a>
  <a class="btn" target="_blank" rel="noopener" href="${meta(f)?'https://www.themoviedb.org/movie/'+meta(f).id:'https://www.themoviedb.org/search?query='+q}">TMDb</a></div></div></div>
